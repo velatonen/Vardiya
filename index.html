@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vardiya Planı</title>
+<meta name="theme-color" content="#0f1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vardiya">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #21253a;
+    --border: #2e3350;
+    --accent: #4ade80;
+    --accent2: #60a5fa;
+    --text: #e2e8f0;
+    --text-sub: #f1f5f9;
+    --text-muted: #64748b;
+    --danger: #f87171;
+    --even-row: #13161f;
+    --fs: 0.78rem;
+  }
+  .light {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface2: #e2e8f0;
+    --border: #cbd5e1;
+    --accent: #16a34a;
+    --accent2: #2563eb;
+    --text: #0f172a;
+    --text-sub: #1e293b;
+    --text-muted: #64748b;
+    --danger: #dc2626;
+    --even-row: #f8fafc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.2s, color 0.2s; }
+
+  /* LOCK */
+  #lockScreen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: none; align-items: center; justify-content: center;
+    z-index: 2000; flex-direction: column; gap: 14px;
+  }
+  #lockScreen .lock-icon { font-size: 3rem; }
+  #lockScreen h2 { font-family: 'IBM Plex Mono', monospace; color: var(--danger); font-size: 1.1rem; text-align: center; }
+  #lockScreen p { color: var(--text-muted); font-size: 0.85rem; text-align: center; max-width: 280px; line-height: 1.5; }
+  #lockScreen input {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 16px; border-radius: 6px; font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.1rem; text-align: center; width: 200px; letter-spacing: 6px; outline: none;
+  }
+  #lockScreen input:focus { border-color: var(--accent2); }
+  #lockScreen button { background: var(--accent); color: #000; border: none; padding: 10px 28px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  #lockError { color: var(--danger); font-size: 0.82rem; display: none; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap; position: sticky; top: 0; z-index: 100;
+  }
+  .header-title { font-family: 'IBM Plex Mono', monospace; font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+  .header select, .header input[type="date"] {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 5px 8px; border-radius: 5px; font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 0.82rem; outline: none; cursor: pointer;
+  }
+  .header select:focus, .header input[type="date"]:focus { border-color: var(--accent2); }
+  .header-right { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+  .btn {
+    padding: 5px 11px; border-radius: 5px; border: none;
+    font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    font-family: 'IBM Plex Sans', sans-serif; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .btn:hover { opacity: 0.82; }
+  .btn-green { background: var(--accent); color: #000; }
+  .btn-red { background: var(--danger); color: #fff; }
+  .btn-wa { background: #25D366; color: #000; }
+  .btn-pdf { background: #f59e0b; color: #000; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+
+  /* INFO BAR */
+  .info-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px; background: var(--surface);
+    border-bottom: 1px solid var(--border); font-size: 0.76rem; color: var(--text-muted);
+  }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.74rem; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+  .badge-a { background: #162a1f; color: #4ade80; border: 1px solid #2a4a3a; }
+  .badge-b { background: #0f2035; color: #60a5fa; border: 1px solid #1e3a5a; }
+  .light .badge-a { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  .light .badge-b { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+
+  /* FONT SIZE CONTROL */
+  .fs-control { display: flex; align-items: center; gap: 4px; }
+  .fs-btn {
+    width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer;
+    font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* TABLE */
+  .table-wrap { overflow-x: hidden; padding: 6px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--fs); }
+  thead th {
+    background: var(--surface2); color: var(--text-muted); font-weight: 700;
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 8px 4px; text-align: left;
+    border-bottom: 2px solid var(--accent); white-space: nowrap; overflow: hidden;
+  }
+  thead th.th-sira { width: 26px; text-align: center; padding: 8px 2px; }
+  thead th.th-op { width: 22%; }
+  thead th.th-sel { width: 18%; }
+  thead th.th-hedef { width: 13%; }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:nth-child(even) { background: var(--even-row); }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 4px 3px; vertical-align: middle; overflow: hidden; }
+
+  .td-op { font-weight: 600; color: var(--text-sub); padding-left: 6px; font-size: var(--fs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .td-sira { width: 26px; text-align: center; padding: 3px 2px; }
+  .td-hedef { padding: 3px 3px; }
+
+  .sel-btn {
+    width: 100%; background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); padding: 5px 4px; border-radius: 4px; text-align: left;
+    cursor: pointer; font-family: 'IBM Plex Sans', sans-serif; font-size: var(--fs);
+    font-weight: 500; transition: border-color 0.15s, background 0.15s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;
+  }
+  .sel-btn:hover { border-color: var(--accent2); background: var(--surface2); }
+  .sel-btn.filled { color: #6ee7a0; border-color: #2a4a3a; background: #162a1f; font-weight: 600; }
+  .sel-btn.filled-blue { color: #93c5fd; border-color: #1e3a5a; background: #0f2035; font-weight: 600; }
+  .light .sel-btn.filled { color: #15803d; border-color: #86efac; background: #f0fdf4; }
+  .light .sel-btn.filled-blue { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
+
+  .input-sira {
+    width: 22px; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--accent); padding: 4px 1px; border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; font-weight: 700;
+    text-align: center; outline: none;
+  }
+  .input-sira:focus { border-color: var(--accent); }
+
+  .input-hedef {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--accent2); padding: 5px 4px; border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace; font-size: var(--fs); outline: none;
+  }
+  .input-hedef:focus { border-color: var(--accent2); }
+
+  /* NOT ALANI */
+  .not-wrap { padding: 8px 10px 16px; }
+  .not-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px; }
+  .input-not {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 12px; border-radius: 6px;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: var(--fs);
+    outline: none; resize: vertical; min-height: 80px; line-height: 1.5;
+  }
+  .input-not:focus { border-color: var(--accent2); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 500; display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px 14px 0 0; width: 100%; max-width: 480px;
+    max-height: 65vh; overflow-y: auto; padding: 0 0 24px;
+  }
+  .modal-title {
+    font-size: 0.72rem; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface);
+  }
+  .modal-item { padding: 13px 20px; cursor: pointer; font-size: 0.9rem; transition: background 0.1s; margin: 0 6px; border-radius: 5px; }
+  .modal-item:hover { background: var(--surface2); }
+  .modal-item.active { color: var(--accent); background: var(--surface2); font-weight: 600; }
+  .modal-cancel {
+    display: block; width: calc(100% - 32px); margin: 10px 16px 0;
+    padding: 11px; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 6px; cursor: pointer;
+    font-size: 0.85rem; font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  /* GEÇMİŞ PANEL */
+  .gecmis-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 500; display: none; align-items: flex-end; justify-content: center;
+  }
+  .gecmis-overlay.open { display: flex; }
+  .gecmis-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px 14px 0 0; width: 100%; max-width: 480px;
+    max-height: 70vh; overflow-y: auto; padding: 0 0 24px;
+  }
+  .gecmis-title {
+    font-size: 0.72rem; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .gecmis-item {
+    padding: 14px 20px; cursor: pointer; transition: background 0.1s;
+    margin: 0 6px; border-radius: 5px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .gecmis-item:hover { background: var(--surface2); }
+  .gecmis-item-date { font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; font-weight: 600; color: var(--text); }
+  .gecmis-item-takim { font-size: 0.75rem; }
+  .gecmis-bos { padding: 24px; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
+  .gecmis-sil { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem; padding: 2px 6px; border-radius: 4px; }
+  .gecmis-sil:hover { background: var(--surface2); }
+
+  .footer { padding: 12px; text-align: center; color: var(--text-muted); font-size: 0.68rem; font-family: 'IBM Plex Mono', monospace; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<div id="lockScreen">
+  <div class="lock-icon">🔒</div>
+  <h2>Lisans Süresi Doldu</h2>
+  <p>6 aylık kullanım süreniz dolmuştur.<br>Devam etmek için yenileme şifresini girin.</p>
+  <input type="password" id="lockInput" placeholder="••••••" maxlength="10" onkeydown="if(event.key==='Enter') checkLicense()">
+  <div id="lockError">Hatalı şifre. Tekrar deneyin.</div>
+  <button onclick="checkLicense()">Onayla</button>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <span class="header-title">VARDİYA</span>
+  <select id="takimSelect" onchange="takimDegisti()">
+    <option value="">— Takım —</option>
+    <option value="A">A Takımı</option>
+    <option value="B">B Takımı</option>
+  </select>
+  <input type="date" id="tarihInput" onchange="kaydet()">
+  <div class="header-right">
+    <div class="fs-control">
+      <button class="fs-btn" onclick="fsAyarla(-1)">A-</button>
+      <button class="fs-btn" onclick="fsAyarla(1)">A+</button>
+    </div>
+    <button class="btn btn-ghost" onclick="temaToggle()">🌙</button>
+    <button class="btn btn-ghost" onclick="gecmisAc()">📅</button>
+    <button class="btn btn-red" onclick="resetForm()">Sıfırla</button>
+    <button class="btn btn-green" onclick="kaydet()">💾</button>
+    <button class="btn btn-pdf" onclick="pdfKaydet()">PDF</button>
+    <button class="btn btn-wa" onclick="whatsappPaylas()" id="paylasBtn">📤</button>
+  </div>
+</div>
+
+<!-- INFO BAR -->
+<div class="info-bar">
+  <span>Takım:</span>
+  <span id="takimBadge" class="badge">—</span>
+  <span style="margin-left:8px">Tarih:</span>
+  <span id="tarihLabel">—</span>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap" id="printArea">
+  <table>
+    <thead>
+      <tr>
+        <th class="th-sira"></th>
+        <th class="th-op">Operasyon</th>
+        <th class="th-sel">Operatör 1</th>
+        <th class="th-sel">Operatör 2</th>
+        <th class="th-sel">Ürün</th>
+        <th class="th-hedef">Hedef</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<!-- NOT ALANI -->
+<div class="not-wrap">
+  <div class="not-label">📝 Notlar</div>
+  <textarea class="input-not" id="notAlani" placeholder="Vardiya notu ekleyin..." oninput="kaydet()"></textarea>
+</div>
+
+<div class="footer">Vardiya Planı • Created by Velat ÖNEN</div>
+
+<!-- SEÇİM MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Seçim Yapın</div>
+    <div id="modalList"></div>
+    <button class="modal-cancel" onclick="closeModal()">İptal</button>
+  </div>
+</div>
+
+<!-- GEÇMİŞ PANEL -->
+<div class="gecmis-overlay" id="gecmisOverlay">
+  <div class="gecmis-panel">
+    <div class="gecmis-title">
+      <span>📅 Vardiya Geçmişi</span>
+      <button class="modal-cancel" style="width:auto;margin:0;padding:4px 12px;" onclick="gecmisKapat()">Kapat</button>
+    </div>
+    <div id="gecmisList"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const SIFRE = "123456";
+const LISANS_GUN = 180;
+const LISANS_BASLANGIC = new Date("2026-03-12").getTime();
+
+const OPERASYONLAR = [
+  "Makas Kesim","RPS","Lazer Kesim","Orta Kaynak",
+  "Orta Test","Çevre Kesim","Punta","Ablation",
+  "Spigot Kaynak","Final Test","Markalama","Paket","Rework"
+];
+
+const OPERATORLER = {
+  A: ["Atakan","Caner","Feza","Hasena","Mehmet","Melisa","Murat","Ziya","Yeliz"],
+  B: ["Büşra","İsmail","Kemal","Oğuz Can","Osman","Özcan","Serkan","Ümran"]
+};
+
+const URUNLER = ["Bev-E","Bev-H","Bev-A Front","Bev-A Main"];
+
+let secimSatir = null;
+let secimTip = null;
+let fontSize = 0.78;
+
+// ── LİSANS ──────────────────────────────────────────────
+function lisansKontrol() {
+  const fark = (Date.now() - LISANS_BASLANGIC) / (1000*60*60*24);
+  if (fark > LISANS_GUN) document.getElementById("lockScreen").style.display = "flex";
+}
+
+function checkLicense() {
+  const val = document.getElementById("lockInput").value;
+  if (val === SIFRE) {
+    document.getElementById("lockScreen").style.display = "none";
+  } else {
+    document.getElementById("lockError").style.display = "block";
+    document.getElementById("lockInput").value = "";
+  }
+}
+
+// ── TEMA ─────────────────────────────────────────────────
+function temaToggle() {
+  document.body.classList.toggle("light");
+  const btn = document.querySelector('.btn-ghost');
+  btn.textContent = document.body.classList.contains("light") ? "☀️" : "🌙";
+  localStorage.setItem("vp_tema", document.body.classList.contains("light") ? "light" : "dark");
+}
+
+// ── FONT SIZE ────────────────────────────────────────────
+function fsAyarla(delta) {
+  fontSize = Math.min(1.1, Math.max(0.6, fontSize + delta * 0.06));
+  document.documentElement.style.setProperty("--fs", fontSize + "rem");
+  localStorage.setItem("vp_fs", fontSize);
+}
+
+// ── TABLO ────────────────────────────────────────────────
+function tabloOlustur() {
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+  OPERASYONLAR.forEach((op, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="td-sira"><input class="input-sira" id="sira_${i}" type="text" maxlength="1" oninput="kaydet()"></td>
+      <td class="td-op">${op}</td>
+      <td><button class="sel-btn" id="op1_${i}" onclick="modalAc(${i},'op1')">Seç</button></td>
+      <td><button class="sel-btn" id="op2_${i}" onclick="modalAc(${i},'op2')">Seç</button></td>
+      <td><button class="sel-btn" id="urun_${i}" onclick="modalAc(${i},'urun')">Seç</button></td>
+      <td class="td-hedef"><input class="input-hedef" id="hedef_${i}" type="text" oninput="kaydet()" placeholder="—"></td>
+    `;
+    tbody.appendChild(tr);
+    // Uzun basınca temizle
+    ["op1","op2","urun"].forEach(tip => {
+      const btn = document.getElementById(`${tip}_${i}`);
+      let timer;
+      btn.addEventListener("touchstart", () => {
+        timer = setTimeout(() => { temizleHucre(i, tip); }, 600);
+      });
+      btn.addEventListener("touchend", () => clearTimeout(timer));
+      btn.addEventListener("touchmove", () => clearTimeout(timer));
+      btn.addEventListener("mousedown", () => {
+        timer = setTimeout(() => { temizleHucre(i, tip); }, 600);
+      });
+      btn.addEventListener("mouseup", () => clearTimeout(timer));
+    });
+  });
+}
+
+function temizleHucre(satir, tip) {
+  const btn = document.getElementById(`${tip}_${satir}`);
+  btn.textContent = "Seç";
+  btn.className = "sel-btn";
+  kaydet();
+}
+
+// ── TAKIM ────────────────────────────────────────────────
+function takimDegisti() {
+  const takim = document.getElementById("takimSelect").value;
+  // Mevcut operatör seçimleri korunur, sadece badge güncellenir
+  badgeGuncelle(takim);
+  kaydet();
+}
+
+function badgeGuncelle(takim) {
+  const badge = document.getElementById("takimBadge");
+  if (takim === "A") { badge.textContent = "A Takımı"; badge.className = "badge badge-a"; }
+  else if (takim === "B") { badge.textContent = "B Takımı"; badge.className = "badge badge-b"; }
+  else { badge.textContent = "—"; badge.className = "badge"; }
+}
+
+function tarihGuncelle() {
+  const t = document.getElementById("tarihInput").value;
+  if (t) {
+    const [y,m,d] = t.split("-");
+    document.getElementById("tarihLabel").textContent = `${d}.${m}.${y}`;
+  }
+}
+
+// ── MODAL ────────────────────────────────────────────────
+function modalAc(satir, tip) {
+  const takim = document.getElementById("takimSelect").value;
+  let liste = [], baslik = "";
+  if (tip === "op1" || tip === "op2") {
+    if (!takim) { alert("Önce takım seçin!"); return; }
+    liste = OPERATORLER[takim];
+    baslik = `${OPERASYONLAR[satir]} — Operatör`;
+  } else {
+    liste = URUNLER;
+    baslik = `${OPERASYONLAR[satir]} — Ürün`;
+  }
+  secimSatir = satir; secimTip = tip;
+  const current = document.getElementById(`${tip}_${satir}`).textContent.trim();
+  document.getElementById("modalTitle").textContent = baslik;
+  const ml = document.getElementById("modalList");
+  ml.innerHTML = "";
+  liste.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "modal-item" + (item === current ? " active" : "");
+    div.textContent = item;
+    div.onclick = () => secimYap(item);
+    ml.appendChild(div);
+  });
+  document.getElementById("modalOverlay").classList.add("open");
+}
+
+function secimYap(deger) {
+  const btn = document.getElementById(`${secimTip}_${secimSatir}`);
+  btn.textContent = deger;
+  btn.className = secimTip === "urun" ? "sel-btn filled-blue" : "sel-btn filled";
+  closeModal();
+  kaydet();
+}
+
+function closeModal() { document.getElementById("modalOverlay").classList.remove("open"); }
+
+document.getElementById("modalOverlay").addEventListener("click", function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── KAYDET / YÜKLE ───────────────────────────────────────
+function veriTopla() {
+  return {
+    takim: document.getElementById("takimSelect").value,
+    tarih: document.getElementById("tarihInput").value,
+    not: document.getElementById("notAlani").value,
+    satirlar: OPERASYONLAR.map((_, i) => ({
+      op1: document.getElementById(`op1_${i}`).textContent.trim(),
+      op2: document.getElementById(`op2_${i}`).textContent.trim(),
+      urun: document.getElementById(`urun_${i}`).textContent.trim(),
+      sira: document.getElementById(`sira_${i}`).value,
+      hedef: document.getElementById(`hedef_${i}`).value,
+    }))
+  };
+}
+
+function veriYukle(veri) {
+  document.getElementById("takimSelect").value = veri.takim || "";
+  document.getElementById("tarihInput").value = veri.tarih || bugunTarih();
+  document.getElementById("notAlani").value = veri.not || "";
+  tarihGuncelle();
+  badgeGuncelle(veri.takim || "");
+  if (veri.satirlar) {
+    veri.satirlar.forEach((s, i) => {
+      if (i >= OPERASYONLAR.length) return;
+      const b1 = document.getElementById(`op1_${i}`);
+      const b2 = document.getElementById(`op2_${i}`);
+      const bu = document.getElementById(`urun_${i}`);
+      const si = document.getElementById(`sira_${i}`);
+      const hi = document.getElementById(`hedef_${i}`);
+      if (b1 && s.op1 && s.op1 !== "Seç") { b1.textContent = s.op1; b1.className = "sel-btn filled"; }
+      if (b2 && s.op2 && s.op2 !== "Seç") { b2.textContent = s.op2; b2.className = "sel-btn filled"; }
+      if (bu && s.urun && s.urun !== "Seç") { bu.textContent = s.urun; bu.className = "sel-btn filled-blue"; }
+      if (si && s.sira) si.value = s.sira;
+      if (hi && s.hedef) hi.value = s.hedef;
+    });
+  }
+}
+
+function kaydet() {
+  const veri = veriTopla();
+  // Güncel planı kaydet
+  localStorage.setItem("vp_guncel", JSON.stringify(veri));
+  // Geçmişe kaydet (tarih bazlı)
+  if (veri.tarih) {
+    const gecmis = gecmisGetir();
+    gecmis[veri.tarih] = veri;
+    localStorage.setItem("vp_gecmis", JSON.stringify(gecmis));
+  }
+  tarihGuncelle();
+}
+
+function yukle() {
+  const raw = localStorage.getItem("vp_guncel");
+  if (raw) {
+    veriYukle(JSON.parse(raw));
+  } else {
+    document.getElementById("tarihInput").value = bugunTarih();
+    tarihGuncelle();
+  }
+  // Tema
+  const tema = localStorage.getItem("vp_tema");
+  if (tema === "light") {
+    document.body.classList.add("light");
+    document.querySelector('.btn-ghost').textContent = "☀️";
+  }
+  // Font size
+  const fs = localStorage.getItem("vp_fs");
+  if (fs) {
+    fontSize = parseFloat(fs);
+    document.documentElement.style.setProperty("--fs", fontSize + "rem");
+  }
+}
+
+// ── GEÇMİŞ ───────────────────────────────────────────────
+function gecmisGetir() {
+  const raw = localStorage.getItem("vp_gecmis");
+  return raw ? JSON.parse(raw) : {};
+}
+
+function gecmisAc() {
+  const gecmis = gecmisGetir();
+  const liste = document.getElementById("gecmisList");
+  liste.innerHTML = "";
+  const tarihler = Object.keys(gecmis).sort().reverse();
+  if (tarihler.length === 0) {
+    liste.innerHTML = '<div class="gecmis-bos">Henüz kayıtlı vardiya yok.</div>';
+  } else {
+    tarihler.forEach(tarih => {
+      const veri = gecmis[tarih];
+      const [y,m,d] = tarih.split("-");
+      const div = document.createElement("div");
+      div.className = "gecmis-item";
+      div.innerHTML = `
+        <div onclick="gecmisYukle('${tarih}')" style="flex:1;cursor:pointer;">
+          <div class="gecmis-item-date">${d}.${m}.${y}</div>
+          <div class="gecmis-item-takim">
+            <span class="badge ${veri.takim === 'A' ? 'badge-a' : veri.takim === 'B' ? 'badge-b' : ''}">${veri.takim ? veri.takim + ' Takımı' : '—'}</span>
+          </div>
+        </div>
+        <button class="gecmis-sil" onclick="gecmisSil('${tarih}')">✕</button>
+      `;
+      liste.appendChild(div);
+    });
+  }
+  document.getElementById("gecmisOverlay").classList.add("open");
+}
+
+function gecmisYukle(tarih) {
+  const gecmis = gecmisGetir();
+  if (gecmis[tarih]) {
+    tabloOlustur();
+    veriYukle(gecmis[tarih]);
+    gecmisKapat();
+  }
+}
+
+function gecmisSil(tarih) {
+  if (!confirm(`${tarih} tarihli vardiya silinsin mi?`)) return;
+  const gecmis = gecmisGetir();
+  delete gecmis[tarih];
+  localStorage.setItem("vp_gecmis", JSON.stringify(gecmis));
+  gecmisAc();
+}
+
+function gecmisKapat() { document.getElementById("gecmisOverlay").classList.remove("open"); }
+
+document.getElementById("gecmisOverlay").addEventListener("click", function(e) {
+  if (e.target === this) gecmisKapat();
+});
+
+// ── RESET ────────────────────────────────────────────────
+function resetForm() {
+  if (!confirm("Tüm seçimler sıfırlansın mı?")) return;
+  tabloOlustur();
+  document.getElementById("takimSelect").value = "";
+  document.getElementById("takimBadge").textContent = "—";
+  document.getElementById("takimBadge").className = "badge";
+  document.getElementById("tarihInput").value = bugunTarih();
+  document.getElementById("notAlani").value = "";
+  tarihGuncelle();
+  localStorage.removeItem("vp_guncel");
+}
+
+function bugunTarih() { return new Date().toISOString().split("T")[0]; }
+
+// ── WHATSAPP ─────────────────────────────────────────────
+async function whatsappPaylas() {
+  const btn = document.getElementById("paylasBtn");
+  btn.textContent = "⏳";
+  btn.disabled = true;
+  try {
+    const canvas = await html2canvas(document.body, {
+      backgroundColor: document.body.classList.contains("light") ? "#f1f5f9" : "#0f1117",
+      scale: 2, useCORS: true, logging: false,
+      windowWidth: document.body.scrollWidth,
+      windowHeight: document.body.scrollHeight,
+      scrollY: 0
+    });
+    canvas.toBlob(async (blob) => {
+      if (navigator.share && navigator.canShare) {
+        const dosya = new File([blob], "vardiya-plani.png", { type: "image/png" });
+        if (navigator.canShare({ files: [dosya] })) {
+          await navigator.share({ files: [dosya], title: "Vardiya Planı" });
+          btn.textContent = "📤"; btn.disabled = false; return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "vardiya-plani.png"; a.click();
+      URL.revokeObjectURL(url);
+      btn.textContent = "📤"; btn.disabled = false;
+    }, "image/png");
+  } catch (err) {
+    alert("Hata: " + err.message);
+    btn.textContent = "📤"; btn.disabled = false;
+  }
+}
+
+// ── PDF ──────────────────────────────────────────────────
+async function pdfKaydet() {
+  const { jsPDF } = window.jspdf;
+  const bgColor = document.body.classList.contains("light") ? "#f1f5f9" : "#0f1117";
+  const canvas = await html2canvas(document.body, {
+    backgroundColor: bgColor,
+    scale: 2, useCORS: true, logging: false,
+    windowWidth: document.body.scrollWidth,
+    windowHeight: document.body.scrollHeight,
+    scrollY: 0
+  });
+  const img = canvas.toDataURL("image/png");
+  const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  // Tüm içeriği tek sayfaya sığdır
+  const imgH = (canvas.height * pageW) / canvas.width;
+  const scale = imgH > pageH ? pageH / imgH : 1;
+  const finalW = pageW * scale;
+  const finalH = imgH * scale;
+  const xOffset = (pageW - finalW) / 2;
+  pdf.addImage(img, "PNG", xOffset, 0, finalW, finalH);
+  const tarih = document.getElementById("tarihInput").value || bugunTarih();
+  pdf.save(`vardiya-${tarih}.pdf`);
+}
+
+// ── BAŞLAT ───────────────────────────────────────────────
+lisansKontrol();
+tabloOlustur();
+yukle();
+
+// ── PWA SERVICE WORKER ───────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
